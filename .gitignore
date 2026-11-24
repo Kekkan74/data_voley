@@ -17,3 +17,5 @@ venv/
 *.ts
 .idea/
 .vscode/
+.worktrees/
+.superpowers/
