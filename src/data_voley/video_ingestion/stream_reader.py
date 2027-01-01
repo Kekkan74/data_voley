@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import queue
 import threading
-from typing import Iterator, Optional, Tuple
+from collections.abc import Iterator
 from urllib.parse import urlparse
 
 import numpy as np
@@ -37,20 +37,20 @@ class VideoIngestion:
         source: str,
         start_offset_seconds: float = 0.0,
         buffer_size: int = 128,
-        target_fps: Optional[float] = None,
+        target_fps: float | None = None,
     ) -> None:
         self.source = self._validate_source(source)
         self.start_offset_seconds = max(0.0, float(start_offset_seconds))
         self.buffer_size = buffer_size
         self.target_fps = target_fps
-        self._queue: queue.Queue[Optional[Tuple[int, float, np.ndarray]]] = queue.Queue(
+        self._queue: queue.Queue[tuple[int, float, np.ndarray] | None] = queue.Queue(
             maxsize=buffer_size
         )
         self._stop_event = threading.Event()
-        self._worker_thread: Optional[threading.Thread] = None
+        self._worker_thread: threading.Thread | None = None
 
     @staticmethod
-    def parse_start_time_to_seconds(value: str | int | float) -> float:
+    def parse_start_time_to_seconds(value: str | float) -> float:
         """
         Convert a user-supplied start time into total seconds.
 
@@ -88,7 +88,7 @@ class VideoIngestion:
     @staticmethod
     def format_seconds_to_mmss(total_seconds: float) -> str:
         """Format seconds as MM:SS (or HH:MM:SS if >= 1 hour)."""
-        secs = max(0, int(round(total_seconds)))
+        secs = max(0, round(total_seconds))
         hours = secs // 3600
         minutes = (secs % 3600) // 60
         rem_secs = secs % 60
@@ -103,9 +103,8 @@ class VideoIngestion:
         if not cleaned:
             raise ValueError("Video stream source cannot be empty.")
         parsed = urlparse(cleaned)
-        if parsed.scheme and parsed.scheme.lower() not in cls.ALLOWED_SCHEMES:
-            if len(parsed.scheme) > 1:
-                raise ValueError(f"Unsupported stream protocol: {parsed.scheme}")
+        if parsed.scheme and parsed.scheme.lower() not in cls.ALLOWED_SCHEMES and len(parsed.scheme) > 1:
+            raise ValueError(f"Unsupported stream protocol: {parsed.scheme}")
         return cleaned
 
     def start(self) -> None:
@@ -147,7 +146,7 @@ class VideoIngestion:
         finally:
             cap.release()
 
-    def frames(self) -> Iterator[Tuple[int, float, np.ndarray]]:
+    def frames(self) -> Iterator[tuple[int, float, np.ndarray]]:
         """Yield (frame_index, timestamp_ms, bgr_frame) tuples until stream ends."""
         if self._worker_thread is None:
             self.start()

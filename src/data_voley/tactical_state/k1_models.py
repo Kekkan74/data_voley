@@ -9,19 +9,18 @@ and attack trajectory classification (LINE, CROSS_LONG, CROSS_SHORT, TIP).
 from __future__ import annotations
 
 import math
-from enum import Enum
-from typing import Optional, Tuple
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, model_validator
 
 from data_voley.domain.enums import Rotation
 
 # Ideal setter target coordinate on the 9m x 18m court: Zone 2.5
-IDEAL_SETTER_TARGET_XY: Tuple[float, float] = (6.0, 8.5)
+IDEAL_SETTER_TARGET_XY: tuple[float, float] = (6.0, 8.5)
 NET_Y_METERS: float = 9.0
 
 
-class ReceptionQuality(str, Enum):
+class ReceptionQuality(StrEnum):
     """FIVB / DataVolley standard reception quality grades."""
 
     PERFECT = "#"   # <= 1.5m from Zone 2.5 [6.0, 8.5] (all 1st tempo / pipe options)
@@ -32,7 +31,7 @@ class ReceptionQuality(str, Enum):
     ERROR = "="     # Direct reception error / opponent ace
 
 
-class SetTempo(str, Enum):
+class SetTempo(StrEnum):
     """Attack tempo classification of the setter's pass."""
 
     FIRST = "1st"   # Quick middle attack
@@ -41,7 +40,7 @@ class SetTempo(str, Enum):
     DUMP = "DUMP"   # Setter second-touch attack
 
 
-class SetQuality(str, Enum):
+class SetQuality(StrEnum):
     """Execution quality of the setter's pass."""
 
     SUCCESSFUL = "SUCCESSFUL"
@@ -49,7 +48,7 @@ class SetQuality(str, Enum):
     FAULT = "FAULT"
 
 
-class AttackTrajectory(str, Enum):
+class AttackTrajectory(StrEnum):
     """Geometric attack direction on the opponent court."""
 
     LINE = "LINE"
@@ -58,7 +57,7 @@ class AttackTrajectory(str, Enum):
     TIP = "TIP"
 
 
-class K1AttackOutcome(str, Enum):
+class K1AttackOutcome(StrEnum):
     """FIVB / DataVolley standard attack outcome symbols."""
 
     KILL = "#"           # Direct point
@@ -68,7 +67,7 @@ class K1AttackOutcome(str, Enum):
     ERROR = "="          # Out or net error
 
 
-def evaluate_reception_quality(target_xy: Tuple[float, float]) -> ReceptionQuality:
+def evaluate_reception_quality(target_xy: tuple[float, float]) -> ReceptionQuality:
     """
     Evaluate reception quality from 2D target court coordinates (in meters).
 
@@ -90,7 +89,7 @@ def evaluate_reception_quality(target_xy: Tuple[float, float]) -> ReceptionQuali
 
 
 def evaluate_attack_trajectory(
-    origin_zone: int, target_xy: Tuple[float, float]
+    origin_zone: int, target_xy: tuple[float, float]
 ) -> AttackTrajectory:
     """
     Classify attack trajectory geometrically from origin_zone (1-6) and
@@ -124,9 +123,9 @@ class ReceptionEvent(BaseModel):
     """First touch in a K1/K2 sequence."""
 
     receptor_zone: int = Field(ge=1, le=6)
-    origin_xy: Tuple[float, float]
-    target_xy: Tuple[float, float]
-    quality: Optional[ReceptionQuality] = None
+    origin_xy: tuple[float, float]
+    target_xy: tuple[float, float]
+    quality: ReceptionQuality | None = None
 
     @model_validator(mode="after")
     def _populate_quality(self) -> ReceptionEvent:
@@ -138,9 +137,9 @@ class ReceptionEvent(BaseModel):
 class SetEvent(BaseModel):
     """Second touch (setter distribution) in a K1/K2 sequence."""
 
-    setter_origin_xy: Tuple[float, float]
+    setter_origin_xy: tuple[float, float]
     target_zone: int = Field(ge=1, le=6)
-    is_in_system: Optional[bool] = None
+    is_in_system: bool | None = None
     tempo: SetTempo = SetTempo.SECOND
     quality: SetQuality = SetQuality.SUCCESSFUL
 
@@ -149,9 +148,9 @@ class K1AttackEvent(BaseModel):
     """Third touch (attack/spike) in a K1/K2 sequence."""
 
     origin_zone: int = Field(ge=1, le=6)
-    target_xy: Tuple[float, float]
+    target_xy: tuple[float, float]
     blockers_faced: int = Field(ge=0, le=3, default=2)
-    trajectory_type: Optional[AttackTrajectory] = None
+    trajectory_type: AttackTrajectory | None = None
     outcome: K1AttackOutcome
 
     @model_validator(mode="after")
@@ -173,9 +172,9 @@ class RallyK1Sequence(BaseModel):
     set_number: int = Field(ge=1)
     rotation: Rotation
     reception: ReceptionEvent
-    setting: Optional[SetEvent] = None
-    attack: Optional[K1AttackEvent] = None
-    side_out_won: Optional[bool] = None
+    setting: SetEvent | None = None
+    attack: K1AttackEvent | None = None
+    side_out_won: bool | None = None
     timestamp_sec: float = 0.0
 
     @model_validator(mode="after")

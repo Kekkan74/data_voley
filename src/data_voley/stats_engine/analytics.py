@@ -8,7 +8,8 @@ player roles, with support for both per-set filtering and full-match aggregation
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 from data_voley.domain.enums import (
     AttackOutcome,
@@ -30,7 +31,7 @@ from data_voley.tactical_state.k1_models import (
     SetTempo,
 )
 
-SETTING_TARGET_LABELS_ES: Dict[CourtZone, str] = {
+SETTING_TARGET_LABELS_ES: dict[CourtZone, str] = {
     CourtZone.Z4: "Hacia Zona 4 (Punta Izquierda / Receptor)",
     CourtZone.Z2: "Hacia Zona 2 (Punta Derecha / Opuesto)",
     CourtZone.Z3: "Hacia Zona 3 (Centro / Primer Tiempo)",
@@ -48,27 +49,27 @@ class MatchStatsEngine:
 
     def __init__(self, tactical_port: ITacticalStatePort) -> None:
         self._tactical = tactical_port
-        self._serve_events: List[ServeEvent] = []
-        self._attack_events: List[AttackEvent] = []
-        self._setting_events: List[SetActionEvent] = []
+        self._serve_events: list[ServeEvent] = []
+        self._attack_events: list[AttackEvent] = []
+        self._setting_events: list[SetActionEvent] = []
         self._action_seq: int = 0
 
     @property
-    def serve_events(self) -> List[ServeEvent]:
+    def serve_events(self) -> list[ServeEvent]:
         """Return all recorded service events."""
         return list(self._serve_events)
 
     @property
-    def attack_events(self) -> List[AttackEvent]:
+    def attack_events(self) -> list[AttackEvent]:
         """Return all recorded attack/spike events."""
         return list(self._attack_events)
 
     @property
-    def setting_events(self) -> List[SetActionEvent]:
+    def setting_events(self) -> list[SetActionEvent]:
         """Return all recorded setter pass (Colocación) events."""
         return list(self._setting_events)
 
-    def get_recorded_sets(self) -> List[int]:
+    def get_recorded_sets(self) -> list[int]:
         """Return sorted list of all set numbers present in recorded events or active set."""
         sets = {self._tactical.current_set}
         for ev in self._serve_events:
@@ -83,11 +84,11 @@ class MatchStatsEngine:
         self,
         team: TeamSide,
         outcome: ServeOutcome,
-        target_zone: Optional[CourtZone] = None,
-        origin_coord: Optional[CourtPoint2D] = None,
+        target_zone: CourtZone | None = None,
+        origin_coord: CourtPoint2D | None = None,
         validation_status: TagValidationStatus = TagValidationStatus.HUMAN_VALIDATED,
         timestamp_ms: float = 0.0,
-        set_override: Optional[int] = None,
+        set_override: int | None = None,
     ) -> ServeEvent:
         """
         Record a service event bound to the team's current tactical rotation (R1-R6).
@@ -115,7 +116,7 @@ class MatchStatsEngine:
         target_zone: CourtZone,
         outcome: SetOutcome,
         timestamp_ms: float = 0.0,
-        set_override: Optional[int] = None,
+        set_override: int | None = None,
     ) -> SetActionEvent:
         """
         Record a setter pass (Colocación) directed toward `target_zone`.
@@ -140,11 +141,11 @@ class MatchStatsEngine:
         team: TeamSide,
         origin_zone: CourtZone,
         outcome: AttackOutcome,
-        target_zone: Optional[CourtZone] = None,
-        origin_coord: Optional[CourtPoint2D] = None,
+        target_zone: CourtZone | None = None,
+        origin_coord: CourtPoint2D | None = None,
         validation_status: TagValidationStatus = TagValidationStatus.HUMAN_VALIDATED,
         timestamp_ms: float = 0.0,
-        set_override: Optional[int] = None,
+        set_override: int | None = None,
     ) -> AttackEvent:
         """
         Record an attack event from `origin_zone`, automatically inferring the attacker's
@@ -172,8 +173,8 @@ class MatchStatsEngine:
         return event
 
     def get_setting_stats(
-        self, team: TeamSide, set_number: Optional[int] = None
-    ) -> Dict[str, Any]:
+        self, team: TeamSide, set_number: int | None = None
+    ) -> dict[str, Any]:
         """
         Compute comprehensive Setter statistics (Colocaciones Exitosas vs Falladas)
         broken down by destination zone (Z4, Z2, Z3, Z6, Z1), identifying the most
@@ -186,7 +187,7 @@ class MatchStatsEngine:
             CourtZone.Z6,
             CourtZone.Z1,
         ]
-        by_zone: Dict[str, Dict[str, Any]] = {
+        by_zone: dict[str, dict[str, Any]] = {
             f"Z{z.value}": {
                 "zone_num": z.value,
                 "label": SETTING_TARGET_LABELS_ES[z],
@@ -294,13 +295,13 @@ class MatchStatsEngine:
         }
 
     def get_serve_errors_by_rotation(
-        self, team: TeamSide, set_number: Optional[int] = None
-    ) -> Dict[Rotation, Dict[str, int]]:
+        self, team: TeamSide, set_number: int | None = None
+    ) -> dict[Rotation, dict[str, int]]:
         """
         Cross-tabulate service outcomes and errors across Rotations R1 to R6.
         If `set_number` is None, aggregates across the entire match.
         """
-        matrix: Dict[Rotation, Dict[str, int]] = {
+        matrix: dict[Rotation, dict[str, int]] = {
             rot: {
                 "TOTAL_SERVES": 0,
                 "ACE": 0,
@@ -328,8 +329,8 @@ class MatchStatsEngine:
         return matrix
 
     def get_most_vulnerable_serve_rotation(
-        self, team: TeamSide, set_number: Optional[int] = None
-    ) -> Tuple[Rotation, int]:
+        self, team: TeamSide, set_number: int | None = None
+    ) -> tuple[Rotation, int]:
         """
         Identify the rotation (R1-R6) with the highest count of service errors
         for a specific set or for the entire match (`set_number=None`).
@@ -342,13 +343,13 @@ class MatchStatsEngine:
         return worst_rot, breakdown[worst_rot]["TOTAL_ERRORS"]
 
     def get_attack_stats_by_zone(
-        self, team: TeamSide, set_number: Optional[int] = None
-    ) -> Dict[CourtZone, Dict[str, float | int]]:
+        self, team: TeamSide, set_number: int | None = None
+    ) -> dict[CourtZone, dict[str, float | int]]:
         """
         Compute attack attempts, kills, errors, and hitting efficiency per CourtZone (1-6)
         for a given set or the entire match (`set_number=None`).
         """
-        stats: Dict[CourtZone, Dict[str, float | int]] = {
+        stats: dict[CourtZone, dict[str, float | int]] = {
             zone: {
                 "attempts": 0,
                 "kills": 0,
@@ -374,7 +375,7 @@ class MatchStatsEngine:
             else:
                 z_bucket["in_play"] = int(z_bucket["in_play"]) + 1
 
-        for zone, z_bucket in stats.items():
+        for z_bucket in stats.values():
             att = int(z_bucket["attempts"])
             if att > 0:
                 kills = int(z_bucket["kills"])
@@ -384,13 +385,13 @@ class MatchStatsEngine:
         return stats
 
     def get_attack_stats_by_rotation(
-        self, team: TeamSide, set_number: Optional[int] = None
-    ) -> Dict[Rotation, Dict[str, float | int]]:
+        self, team: TeamSide, set_number: int | None = None
+    ) -> dict[Rotation, dict[str, float | int]]:
         """
         Cross-tabulate offensive spike performance across Rotations R1 to R6
         for a specific set or for the entire match (`set_number=None`).
         """
-        rot_stats: Dict[Rotation, Dict[str, float | int]] = {
+        rot_stats: dict[Rotation, dict[str, float | int]] = {
             rot: {
                 "attempts": 0,
                 "kills": 0,
@@ -416,7 +417,7 @@ class MatchStatsEngine:
             else:
                 r_bucket["in_play"] = int(r_bucket["in_play"]) + 1
 
-        for rot, r_bucket in rot_stats.items():
+        for r_bucket in rot_stats.values():
             att = int(r_bucket["attempts"])
             if att > 0:
                 kills = int(r_bucket["kills"])
@@ -425,13 +426,13 @@ class MatchStatsEngine:
 
         return rot_stats
 
-    def get_set_comparison_summary(self, team: TeamSide) -> Dict[str, Dict[str, Any]]:
+    def get_set_comparison_summary(self, team: TeamSide) -> dict[str, dict[str, Any]]:
         """
         Build a comparative summary for each individual Set ('1', '2', ...) and
         the Full Match ('ALL'), enabling side-by-side set vs match charts.
         """
-        scopes: List[Optional[int]] = [None] + self.get_recorded_sets()
-        summary: Dict[str, Dict[str, Any]] = {}
+        scopes: list[int | None] = [None, *self.get_recorded_sets()]
+        summary: dict[str, dict[str, Any]] = {}
 
         for scope in scopes:
             key = "ALL" if scope is None else str(scope)
@@ -479,8 +480,8 @@ class MatchStatsEngine:
 # Pure K1/K2 Chained Analytics (Reception -> Setting -> Attack)
 # ---------------------------------------------------------------------------
 
-_K1_TARGET_ZONES: Tuple[int, ...] = (4, 3, 2, 6, 1, 5)
-_RECEPTION_ZONE_LABELS_ES: Dict[int, str] = {
+_K1_TARGET_ZONES: tuple[int, ...] = (4, 3, 2, 6, 1, 5)
+_RECEPTION_ZONE_LABELS_ES: dict[int, str] = {
     5: "Z5 (Líbero)",
     6: "Z6 (Pipe / Receptor Zaguero)",
     1: "Z1 (Receptor / Opuesto)",
@@ -491,14 +492,14 @@ _RECEPTION_ZONE_LABELS_ES: Dict[int, str] = {
 
 
 def _filter_k1_sequences(
-    sequences: Sequence[RallyK1Sequence], set_number: Optional[int]
-) -> List[RallyK1Sequence]:
+    sequences: Sequence[RallyK1Sequence], set_number: int | None
+) -> list[RallyK1Sequence]:
     if set_number is None:
         return list(sequences)
     return [s for s in sequences if s.set_number == set_number]
 
 
-def _calc_fivb_efficiency(attacks: Sequence[RallyK1Sequence]) -> Dict[str, Any]:
+def _calc_fivb_efficiency(attacks: Sequence[RallyK1Sequence]) -> dict[str, Any]:
     total = len(attacks)
     if total == 0:
         return {
@@ -524,17 +525,17 @@ def _calc_fivb_efficiency(attacks: Sequence[RallyK1Sequence]) -> Dict[str, Any]:
 
 
 def compute_setter_distribution(
-    sequences: Sequence[RallyK1Sequence], set_number: Optional[int] = None
-) -> Dict[str, Any]:
+    sequences: Sequence[RallyK1Sequence], set_number: int | None = None
+) -> dict[str, Any]:
     """
     Compute conditioned setter distribution (In-System '#'/'+' vs Out-of-System '-'/'!')
     across target zones and Setter Advantage Rate (blockers_faced <= 1).
     """
     filtered = _filter_k1_sequences(sequences, set_number)
 
-    def _bucket(items: List[RallyK1Sequence]) -> Dict[str, Any]:
+    def _bucket(items: list[RallyK1Sequence]) -> dict[str, Any]:
         total = len(items)
-        zones: Dict[str, Dict[str, Any]] = {}
+        zones: dict[str, dict[str, Any]] = {}
         for z in _K1_TARGET_ZONES:
             cnt = sum(1 for s in items if s.setting and s.setting.target_zone == z)
             zones[f"Z{z}"] = {
@@ -574,15 +575,15 @@ def compute_setter_distribution(
 
 
 def compute_reception_and_sideout_by_rotation(
-    sequences: Sequence[RallyK1Sequence], set_number: Optional[int] = None
-) -> Dict[str, Any]:
+    sequences: Sequence[RallyK1Sequence], set_number: int | None = None
+) -> dict[str, Any]:
     """
     Compute Reception Positive % ('#' + '+'), Reception Efficiency ((# + + - =) / Total),
     and 1st-attempt Side-Out % broken down by reception zone and rotation (R1-R6).
     """
     filtered = _filter_k1_sequences(sequences, set_number)
 
-    def _rec_metrics(items: List[RallyK1Sequence]) -> Dict[str, Any]:
+    def _rec_metrics(items: list[RallyK1Sequence]) -> dict[str, Any]:
         total = len(items)
         if total == 0:
             return {
@@ -610,7 +611,7 @@ def compute_reception_and_sideout_by_rotation(
             "side_out_pct": round((so_won / total) * 100.0, 1),
         }
 
-    by_zone: Dict[str, Dict[str, Any]] = {}
+    by_zone: dict[str, dict[str, Any]] = {}
     for z in (5, 6, 1, 4, 3, 2):
         z_items = [s for s in filtered if s.reception.receptor_zone == z]
         by_zone[f"Z{z}"] = {
@@ -618,7 +619,7 @@ def compute_reception_and_sideout_by_rotation(
             **_rec_metrics(z_items),
         }
 
-    by_rotation: Dict[str, Dict[str, Any]] = {}
+    by_rotation: dict[str, dict[str, Any]] = {}
     for rot in Rotation:
         r_items = [s for s in filtered if s.rotation == rot]
         by_rotation[rot.name] = _rec_metrics(r_items)
@@ -631,8 +632,8 @@ def compute_reception_and_sideout_by_rotation(
 
 
 def compute_attack_efficiency_and_directions(
-    sequences: Sequence[RallyK1Sequence], set_number: Optional[int] = None
-) -> Dict[str, Any]:
+    sequences: Sequence[RallyK1Sequence], set_number: int | None = None
+) -> dict[str, Any]:
     """
     Compute FIVB attack efficiency ((Kills - Errors - Blocked) / Total) by zone,
     tempo, trajectory direction, and correlation with reception quality (#/+ vs -).
@@ -640,17 +641,17 @@ def compute_attack_efficiency_and_directions(
     filtered = [s for s in _filter_k1_sequences(sequences, set_number) if s.attack is not None]
     overall = _calc_fivb_efficiency(filtered)
 
-    by_zone: Dict[str, Dict[str, Any]] = {}
+    by_zone: dict[str, dict[str, Any]] = {}
     for z in (4, 3, 2, 6, 1):
         z_items = [s for s in filtered if s.attack and s.attack.origin_zone == z]
         by_zone[f"Z{z}"] = _calc_fivb_efficiency(z_items)
 
-    by_tempo: Dict[str, Dict[str, Any]] = {}
+    by_tempo: dict[str, dict[str, Any]] = {}
     for tempo in SetTempo:
         t_items = [s for s in filtered if s.setting and s.setting.tempo == tempo]
         by_tempo[tempo.value] = _calc_fivb_efficiency(t_items)
 
-    by_trajectory: Dict[str, Dict[str, Any]] = {}
+    by_trajectory: dict[str, dict[str, Any]] = {}
     for traj in AttackTrajectory:
         tr_items = [s for s in filtered if s.attack and s.attack.trajectory_type == traj]
         by_trajectory[traj.value] = _calc_fivb_efficiency(tr_items)
@@ -688,7 +689,7 @@ def compute_attack_efficiency_and_directions(
 
 def format_mm_ss(seconds: float) -> str:
     """Format seconds into MM:SS (or H:MM:SS when >= 3600s)."""
-    total = max(0, int(round(seconds)))
+    total = max(0, round(seconds))
     hrs, rem = divmod(total, 3600)
     mins, secs = divmod(rem, 60)
     if hrs > 0:
@@ -698,18 +699,18 @@ def format_mm_ss(seconds: float) -> str:
 
 def compute_best_and_worst_settings_with_timestamps(
     sequences: Sequence[RallyK1Sequence],
-    set_number: Optional[int] = None,
+    set_number: int | None = None,
     video_start_offset_sec: float = 0.0,
     limit: int = 5,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Detect the best and worst setting actions with exact match & video timestamps (MM:SS)
     per set or across the entire match so the analyst can jump straight to the clip.
     """
     filtered = [s for s in _filter_k1_sequences(sequences, set_number) if s.setting is not None]
 
-    scored_best: List[Tuple[int, Dict[str, Any]]] = []
-    scored_worst: List[Tuple[int, Dict[str, Any]]] = []
+    scored_best: list[tuple[int, dict[str, Any]]] = []
+    scored_worst: list[tuple[int, dict[str, Any]]] = []
 
     for seq in filtered:
         st = seq.setting
@@ -718,7 +719,7 @@ def compute_best_and_worst_settings_with_timestamps(
         match_sec = max(0.0, float(seq.timestamp_sec))
         video_sec = max(0.0, float(video_start_offset_sec) + match_sec)
 
-        entry: Dict[str, Any] = {
+        entry: dict[str, Any] = {
             "set_number": seq.set_number,
             "rotation": seq.rotation.name,
             "target_zone": f"Z{st.target_zone}",
@@ -789,9 +790,9 @@ def compute_best_and_worst_settings_with_timestamps(
 
 def compute_k1_advanced_analytics(
     sequences: Sequence[RallyK1Sequence],
-    set_number: Optional[int] = None,
+    set_number: int | None = None,
     video_start_offset_sec: float = 0.0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Return all K1/K2 advanced metrics (Setter, Reception/Side-Out, Attack, and Setting Timestamps)."""
     return {
         "set_filter": set_number,

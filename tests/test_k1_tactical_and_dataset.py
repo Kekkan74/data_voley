@@ -297,50 +297,46 @@ def test_k1_dataset_exporter_writes_normalized_jsonl(tmp_path: Path) -> None:
     assert record["attack_outcome"] == "#"
 
 
-def test_fastapi_k1_endpoints_register_and_query(tmp_path: Path) -> None:
-    """Verify POST /api/rallies/k1 and GET /api/stats/k1-advanced endpoints."""
-    from data_voley.api.server import (
-        K1AttackInput,
-        K1RallyRequest,
-        K1ReceptionInput,
-        K1SetInput,
-        SESSION,
-        get_k1_advanced_stats,
-        register_k1_rally,
-        reset_studio,
+def test_fastapi_k1_endpoints_register_and_query(isolate_session_k1_exporter: Path) -> None:
+    """Verify POST /api/rallies/k1 and GET /api/stats/k1-advanced over HTTP TestClient."""
+    from fastapi.testclient import TestClient
+
+    from data_voley.api.server import app
+
+    client = TestClient(app)
+    client.post("/api/reset")
+
+    res = client.post(
+        "/api/rallies/k1",
+        json={
+            "set_number": 1,
+            "rotation": 1,
+            "timestamp_sec": 88.0,
+            "reception": {
+                "receptor_zone": 5,
+                "origin_xy": [1.5, 2.5],
+                "target_xy": [6.0, 8.4],
+            },
+            "setting": {
+                "setter_origin_xy": [6.0, 8.4],
+                "target_zone": 4,
+                "tempo": "2nd",
+            },
+            "attack": {
+                "origin_zone": 4,
+                "target_xy": [7.8, 16.2],
+                "blockers_faced": 1,
+                "outcome": "#",
+            },
+        },
     )
-    from data_voley.vision_detector.dataset_exporter import K1DatasetExporter
+    assert res.status_code == 200
+    assert "k1_stats" in res.json()
+    assert isolate_session_k1_exporter.exists()
 
-    reset_studio()
-    SESSION.k1_exporter = K1DatasetExporter(output_path=tmp_path / "api_k1.jsonl")
-
-    res = register_k1_rally(
-        K1RallyRequest(
-            set_number=1,
-            rotation=1,
-            timestamp_sec=88.0,
-            reception=K1ReceptionInput(
-                receptor_zone=5,
-                origin_xy=(1.5, 2.5),
-                target_xy=(6.0, 8.4),
-            ),
-            setting=K1SetInput(
-                setter_origin_xy=(6.0, 8.4),
-                target_zone=4,
-                tempo="2nd",
-            ),
-            attack=K1AttackInput(
-                origin_zone=4,
-                target_xy=(7.8, 16.2),
-                blockers_faced=1,
-                outcome="#",
-            ),
-        )
-    )
-    assert "k1_stats" in res
-    assert (tmp_path / "api_k1.jsonl").exists()
-
-    adv = get_k1_advanced_stats(set_number=1)
+    adv_resp = client.get("/api/stats/k1-advanced", params={"set_number": 1})
+    assert adv_resp.status_code == 200
+    adv = adv_resp.json()
     assert adv["setter_distribution"]["in_system"]["total"] >= 1
     assert adv["attack_efficiency"]["total_attacks"] >= 1
 

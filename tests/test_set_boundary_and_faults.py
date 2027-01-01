@@ -139,32 +139,35 @@ def test_rotation_fault_in_set_2_awards_point_and_resyncs_rotation() -> None:
 
 
 def test_fastapi_set_boundary_and_rotation_fault_endpoints() -> None:
-    """Verify POST /api/sets/detect-boundary and POST /api/tactical/rotation-fault."""
-    from data_voley.api.server import (
-        RotationFaultRequest,
-        SetBoundaryRequest,
-        detect_set_boundary_endpoint,
-        register_rotation_fault_endpoint,
-        reset_studio,
-    )
+    """Verify POST /api/sets/detect-boundary and POST /api/tactical/rotation-fault over HTTP TestClient."""
+    from fastapi.testclient import TestClient
 
-    reset_studio()
+    from data_voley.api.server import app
+
+    client = TestClient(app)
+    client.post("/api/reset")
 
     # Trigger rotation fault on HOME -> AWAY gets point and HOME resyncs to R4
-    res_fault = register_rotation_fault_endpoint(
-        RotationFaultRequest(faulting_team="HOME", actual_rotation=4)
+    resp_fault = client.post(
+        "/api/tactical/rotation-fault",
+        json={"faulting_team": "HOME", "actual_rotation": 4},
     )
+    assert resp_fault.status_code == 200
+    res_fault = resp_fault.json()
     assert res_fault["tactical"]["HOME"]["rotation"] == "R4"
     assert len(res_fault["rotation_faults"]) == 1
 
     # Trigger set boundary detection with team separation + side swap
-    res_bound = detect_set_boundary_endpoint(
-        SetBoundaryRequest(
-            pause_duration_sec=120.0,
-            teams_separated_to_benches=True,
-            court_sides_swapped=True,
-            observed_home_rotation=1,
-            auto_advance=True,
-        )
+    resp_bound = client.post(
+        "/api/sets/detect-boundary",
+        json={
+            "pause_duration_sec": 120.0,
+            "teams_separated_to_benches": True,
+            "court_sides_swapped": True,
+            "observed_home_rotation": 1,
+            "auto_advance": True,
+        },
     )
+    assert resp_bound.status_code == 200
+    res_bound = resp_bound.json()
     assert res_bound["last_set_boundary"]["is_new_set"] is True

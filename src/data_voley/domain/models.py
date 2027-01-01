@@ -5,7 +5,6 @@ Immutable Domain Models and Value Objects for Volleyball Analytics.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional
 
 from data_voley.domain.enums import (
     AttackOutcome,
@@ -51,8 +50,8 @@ class SpatialZoneMapping:
     """Result of mapping a camera pixel or 2D point to a specific court side and FIVB zone."""
 
     court_point: CourtPoint2D
-    team_side: Optional[TeamSide]
-    zone: Optional[CourtZone]
+    team_side: TeamSide | None
+    zone: CourtZone | None
     is_in_bounds: bool
     is_front_zone: bool
 
@@ -66,8 +65,8 @@ class ServeEvent:
     team: TeamSide
     rotation: Rotation
     outcome: ServeOutcome
-    origin_coord: Optional[CourtPoint2D] = None
-    target_zone: Optional[CourtZone] = None
+    origin_coord: CourtPoint2D | None = None
+    target_zone: CourtZone | None = None
     validation_status: TagValidationStatus = TagValidationStatus.AI_PROPOSED
     timestamp_ms: float = 0.0
 
@@ -83,8 +82,8 @@ class AttackEvent:
     origin_zone: CourtZone
     outcome: AttackOutcome
     inferred_attacker_role: PlayerRole
-    target_zone: Optional[CourtZone] = None
-    origin_coord: Optional[CourtPoint2D] = None
+    target_zone: CourtZone | None = None
+    origin_coord: CourtPoint2D | None = None
     validation_status: TagValidationStatus = TagValidationStatus.AI_PROPOSED
     timestamp_ms: float = 0.0
 
@@ -127,4 +126,4 @@ class RotationFormationSnapshot:
     rotation: Rotation
     setter_zone: CourtZone
     setter_is_front_row: bool
-    zone_roles: Dict[CourtZone, PlayerRole]
+    zone_roles: dict[CourtZone, PlayerRole]

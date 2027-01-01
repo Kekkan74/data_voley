@@ -9,16 +9,14 @@ with a Human-in-the-Loop keyboard shortcut validation controller to ensure
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
 
 from data_voley.domain.enums import (
     AttackOutcome,
     CourtZone,
-    ServeOutcome,
     TagValidationStatus,
     TeamSide,
 )
-from data_voley.domain.models import AttackEvent, PixelPoint, ServeEvent, SpatialZoneMapping
+from data_voley.domain.models import AttackEvent, PixelPoint, SpatialZoneMapping
 from data_voley.domain.ports import ICourtMapperPort
 from data_voley.stats_engine.analytics import MatchStatsEngine
 
@@ -31,7 +29,7 @@ class PendingAttackProposal:
     team: TeamSide
     origin_zone: CourtZone
     outcome: AttackOutcome
-    target_zone: Optional[CourtZone]
+    target_zone: CourtZone | None
     timestamp_ms: float
 
 
@@ -51,7 +49,7 @@ class ActionDetector:
         attacker_foot_px: PixelPoint,
         ball_landing_px: PixelPoint,
         ball_touched_by_defense: bool = False,
-    ) -> Optional[ Tuple[TeamSide, CourtZone, AttackOutcome, Optional[CourtZone]] ]:
+    ) -> tuple[TeamSide, CourtZone, AttackOutcome, CourtZone | None] | None:
         """
         Infer attack origin team, origin FIVB zone (1-6), outcome, and landing zone
         from camera pixel detections.
@@ -95,7 +93,7 @@ class HybridTaggingController:
 
     def __init__(self, stats_engine: MatchStatsEngine) -> None:
         self._stats = stats_engine
-        self._pending_attacks: Dict[int, PendingAttackProposal] = {}
+        self._pending_attacks: dict[int, PendingAttackProposal] = {}
         self._next_id: int = 1
 
     def propose_attack(
@@ -103,7 +101,7 @@ class HybridTaggingController:
         team: TeamSide,
         origin_zone: CourtZone,
         outcome: AttackOutcome,
-        target_zone: Optional[CourtZone] = None,
+        target_zone: CourtZone | None = None,
         timestamp_ms: float = 0.0,
     ) -> int:
         """Queue an AI-proposed attack event for analyst review."""
@@ -123,9 +121,9 @@ class HybridTaggingController:
         self,
         proposal_id: int,
         hotkey: str,
-        corrected_zone: Optional[CourtZone] = None,
-        corrected_outcome: Optional[AttackOutcome] = None,
-    ) -> Optional[AttackEvent]:
+        corrected_zone: CourtZone | None = None,
+        corrected_outcome: AttackOutcome | None = None,
+    ) -> AttackEvent | None:
         """
         Process analyst keyboard shortcut on a pending AI proposal.
         """
