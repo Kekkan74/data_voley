@@ -6,10 +6,10 @@ All enumerations are pure Python types with zero external UI or CV dependencies.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import Enum, StrEnum
 
 
-class TeamSide(str, Enum):
+class TeamSide(StrEnum):
     """Identifies the two competing teams in a match."""
 
     HOME = "HOME"  # Near court (0.0m <= y <= 9.0m by default)
@@ -107,7 +107,7 @@ class Rotation(int, Enum):
         return CourtZone(self.value)
 
 
-class PlayerRole(str, Enum):
+class PlayerRole(StrEnum):
     """Tactical roles in an indoor 5-1 volleyball lineup."""
 
     SETTER = "SETTER"          # Colocador / Armador (S)
@@ -119,7 +119,7 @@ class PlayerRole(str, Enum):
     LIBERO = "LIBERO"          # Líbero (L) - Replaces back-row Middle Blocker
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     """Primary match actions tracked by the spatial analytics engine."""
 
     SERVE = "SERVE"
@@ -130,7 +130,7 @@ class ActionType(str, Enum):
     DIG = "DIG"
 
 
-class ServeOutcome(str, Enum):
+class ServeOutcome(StrEnum):
     """Result classification of a service action."""
 
     ACE = "ACE"                        # Direct point
@@ -149,7 +149,7 @@ class ServeOutcome(str, Enum):
         )
 
 
-class AttackOutcome(str, Enum):
+class AttackOutcome(StrEnum):
     """Result classification of an attack/spike action."""
 
     KILL = "KILL"              # Direct point
@@ -168,7 +168,7 @@ class AttackOutcome(str, Enum):
         )
 
 
-class SetOutcome(str, Enum):
+class SetOutcome(StrEnum):
     """Result classification of a setter's pass/setting action (Colocación)."""
 
     ASSIST_KILL = "ASSIST_KILL"      # Colocación exitosa que termina en punto directo
@@ -187,7 +187,7 @@ class SetOutcome(str, Enum):
         return self in (SetOutcome.ERROR_DOUBLES, SetOutcome.ERROR_BAD_PASS)
 
 
-class TagValidationStatus(str, Enum):
+class TagValidationStatus(StrEnum):
     """Provenance and human-in-the-loop verification status of an event tag."""
 
     AI_PROPOSED = "AI_PROPOSED"          # Raw prediction from YOLO/TrackNet

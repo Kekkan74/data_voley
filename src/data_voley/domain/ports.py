@@ -7,7 +7,8 @@ CourtMapper, TacticalState, ActionDetector, and MatchStatsEngine.
 
 from __future__ import annotations
 
-from typing import Dict, Iterator, Optional, Protocol, Tuple
+from collections.abc import Iterator
+from typing import Protocol
 
 import numpy as np
 
@@ -54,7 +55,7 @@ class ITacticalStatePort(Protocol):
         """Return the current tactical rotation (R1-R6) for the given team."""
         ...
 
-    def get_score(self) -> Tuple[int, int]:
+    def get_score(self) -> tuple[int, int]:
         """Return (home_points, away_points) in the current set."""
         ...
 
@@ -76,7 +77,7 @@ class ITacticalStatePort(Protocol):
 class IVideoIngestionPort(Protocol):
     """Port contract for HLS (.m3u8) or file video stream ingestion."""
 
-    def frames(self) -> Iterator[Tuple[int, float, np.ndarray]]:
+    def frames(self) -> Iterator[tuple[int, float, np.ndarray]]:
         """Yield (frame_index, timestamp_ms, bgr_frame) tuples."""
         ...
 

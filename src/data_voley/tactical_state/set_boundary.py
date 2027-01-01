@@ -10,8 +10,6 @@ missed due to video cuts) by combining:
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
-
 from pydantic import BaseModel, Field
 
 from data_voley.domain.enums import Rotation
@@ -20,12 +18,12 @@ from data_voley.domain.enums import Rotation
 class SetBoundarySignal(BaseModel):
     """Observed spatial, temporal, and tactical cues between rallies."""
 
-    current_score: Tuple[int, int] = (0, 0)
+    current_score: tuple[int, int] = (0, 0)
     pause_duration_sec: float = Field(ge=0.0, default=0.0)
     teams_separated_to_benches: bool = False
     court_sides_swapped: bool = False
-    expected_home_rotation: Optional[Rotation] = None
-    observed_home_rotation: Optional[Rotation] = None
+    expected_home_rotation: Rotation | None = None
+    observed_home_rotation: Rotation | None = None
     formation_reset_detected: bool = False
 
 
@@ -34,14 +32,14 @@ class SetBoundaryDetectionResult(BaseModel):
 
     is_new_set: bool
     confidence: float = Field(ge=0.0, le=1.0)
-    reasons: List[str] = Field(default_factory=list)
+    reasons: list[str] = Field(default_factory=list)
 
 
 class SetBoundaryDetector:
     """Evaluates multimodal cues to detect set transitions without relying solely on 25/15 pts."""
 
     def evaluate(self, signal: SetBoundarySignal) -> SetBoundaryDetectionResult:
-        reasons: List[str] = []
+        reasons: list[str] = []
         score_weight = 0.0
 
         rotation_mismatch = (

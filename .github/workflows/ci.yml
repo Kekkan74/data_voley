@@ -21,10 +21,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install -e .
 
-      - name: Run Unit Test Suite (Pytest)
+      - name: Run Linter (Ruff)
         run: |
-          PYTHONPATH=src pytest tests/ -v
+          ruff check src tests
+
+      - name: Run Unit & Integration Test Suite (Pytest)
+        run: |
+          pytest tests/ -v
 
       - name: Run End-to-End Tactical & Spatial Demo
         run: |

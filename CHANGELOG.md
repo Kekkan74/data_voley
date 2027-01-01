@@ -7,6 +7,15 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- Archivo de muestra `data/training_dataset/k1_annotations.example.jsonl` y fixture `autouse` con `tmp_path` en `tests/conftest.py` para aislar completamente la escritura en disco durante los tests.
+- Paso de linting estático `ruff check src tests` e instalación editable (`pip install -e .`) en el pipeline de GitHub Actions (`.github/workflows/ci.yml`).
+
+### Changed
+- Sincronizadas las dependencias principales (`fastapi`, `uvicorn`, `pydantic`, `numpy`, `rich`) en `pyproject.toml` y `requirements.txt` (junto con `httpx` y `ruff` para testing/CI).
+- Migrada la suite `tests/test_api_studio.py` a tests de integración HTTP reales utilizando `fastapi.testclient.TestClient`.
+- Excluido `data/training_dataset/k1_annotations.jsonl` del seguimiento de Git (`.gitignore`) para evitar contaminación del repositorio en runtime y sesiones de prueba.
+
 ### Planned
 - Integración del modo dual *Analizar Partido / Analizar Equipo* (scouting multi-vídeo municipal).
 - Calibración interactiva de las 4 esquinas de cámara sobre fotograma de vídeo.

@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import random
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 from fastapi import FastAPI
@@ -37,10 +37,6 @@ from data_voley.domain import (
 from data_voley.stats_engine import MatchStatsEngine
 from data_voley.stats_engine.analytics import compute_k1_advanced_analytics
 from data_voley.tactical_state import TacticalState
-from data_voley.tactical_state.set_boundary import (
-    SetBoundaryDetector,
-    SetBoundarySignal,
-)
 from data_voley.tactical_state.k1_models import (
     K1AttackEvent,
     K1AttackOutcome,
@@ -50,6 +46,10 @@ from data_voley.tactical_state.k1_models import (
     SetEvent,
     SetQuality,
     SetTempo,
+)
+from data_voley.tactical_state.set_boundary import (
+    SetBoundaryDetector,
+    SetBoundarySignal,
 )
 from data_voley.video_ingestion import VideoIngestion
 from data_voley.vision_detector import K1DatasetExporter
@@ -71,7 +71,7 @@ DEFAULT_CAMERA_CORNERS = np.array(
     dtype=np.float32,
 )
 
-ZONE_CENTERS_HOME: Dict[int, tuple[float, float]] = {
+ZONE_CENTERS_HOME: dict[int, tuple[float, float]] = {
     1: (7.5, 2.5),
     2: (7.5, 7.5),
     3: (4.5, 7.5),
@@ -80,7 +80,7 @@ ZONE_CENTERS_HOME: Dict[int, tuple[float, float]] = {
     6: (4.5, 2.5),
 }
 
-ZONE_CENTERS_AWAY: Dict[int, tuple[float, float]] = {
+ZONE_CENTERS_AWAY: dict[int, tuple[float, float]] = {
     1: (1.5, 15.5),
     2: (1.5, 10.5),
     3: (4.5, 10.5),
@@ -89,7 +89,7 @@ ZONE_CENTERS_AWAY: Dict[int, tuple[float, float]] = {
     6: (4.5, 15.5),
 }
 
-ROLE_NAMES_ES: Dict[str, str] = {
+ROLE_NAMES_ES: dict[str, str] = {
     "SETTER": "Colocador",
     "OPPOSITE": "Opuesto",
     "OUTSIDE_1": "Receptor 1",
@@ -99,7 +99,7 @@ ROLE_NAMES_ES: Dict[str, str] = {
     "LIBERO": "Líbero (Def. 5)",
 }
 
-ZONE_ATTACK_ROLE_LABELS_ES: Dict[int, str] = {
+ZONE_ATTACK_ROLE_LABELS_ES: dict[int, str] = {
     4: "Receptor / Punta (Z4)",
     3: "Central — Primer Tiempo (Z3)",
     2: "Opuesto / Punta Derecha (Z2)",
@@ -133,15 +133,15 @@ class StudioSession:
         self.detector = ActionDetector(court_mapper=self.mapper)
         self.hybrid = HybridTaggingController(stats_engine=self.stats)
         self.set_boundary_detector = SetBoundaryDetector()
-        self.last_set_boundary: Optional[Dict[str, Any]] = None
-        self.trajectories: List[Dict[str, Any]] = []
-        self.set_scoreboards: Dict[int, Dict[str, Any]] = {}
-        self.score_progression_by_set: Dict[int, List[Dict[str, Any]]] = {}
-        self.referee_notes_by_set: Dict[int, Dict[str, int]] = {}
-        self.k1_sequences: List[RallyK1Sequence] = []
+        self.last_set_boundary: dict[str, Any] | None = None
+        self.trajectories: list[dict[str, Any]] = []
+        self.set_scoreboards: dict[int, dict[str, Any]] = {}
+        self.score_progression_by_set: dict[int, list[dict[str, Any]]] = {}
+        self.referee_notes_by_set: dict[int, dict[str, int]] = {}
+        self.k1_sequences: list[RallyK1Sequence] = []
         self.k1_exporter: K1DatasetExporter = K1DatasetExporter()
         self.active_scope: str = "ALL"
-        self.current_proposal: Optional[Dict[str, Any]] = None
+        self.current_proposal: dict[str, Any] | None = None
         self.stream_url: str = ""
         self.start_offset_seconds: float = 0.0
         self.start_time_formatted: str = "00:00"
@@ -158,7 +158,7 @@ class StudioSession:
         match_format: str = "MUNICIPAL_3",
         initial_rotation: int = 1,
         initial_server: str = "HOME",
-        set_results: Optional[List[Dict[str, int]]] = None,
+        set_results: list[dict[str, int]] | None = None,
         auto_analyze: bool = True,
     ) -> None:
         """
@@ -216,7 +216,7 @@ class StudioSession:
         rng: random.Random,
         initial_run_home: int = 0,
         initial_run_away: int = 0,
-    ) -> List[TeamSide]:
+    ) -> list[TeamSide]:
         """
         Construct a realistic rally-by-rally winner sequence that ends at (h_target, a_target),
         guarantees the set winner scores the clinching final point(s), and preserves
@@ -225,16 +225,16 @@ class StudioSession:
         if h_target == 0 and a_target == 0:
             return []
 
-        prefix: List[TeamSide] = []
+        prefix: list[TeamSide] = []
         rem_h = h_target
         rem_a = a_target
 
         if initial_run_home > 0 and rem_h >= initial_run_home:
-            run_h = min(initial_run_home, rem_h if rem_a > 0 else rem_h)
+            run_h = min(initial_run_home, rem_h)
             prefix.extend([TeamSide.HOME] * run_h)
             rem_h -= run_h
         elif initial_run_away > 0 and rem_a >= initial_run_away:
-            run_a = min(initial_run_away, rem_a if rem_h > 0 else rem_a)
+            run_a = min(initial_run_away, rem_a)
             prefix.extend([TeamSide.AWAY] * run_a)
             rem_a -= run_a
 
@@ -272,7 +272,7 @@ class StudioSession:
         seed_key: str = "default",
         home_rot: Rotation = Rotation.R1,
         initial_server: TeamSide = TeamSide.HOME,
-        custom_set_results: Optional[List[Dict[str, int]]] = None,
+        custom_set_results: list[dict[str, int]] | None = None,
     ) -> None:
         """
         Reconstruct full match rallies, rotations (R1-R6), zone attacks, and serve errors
@@ -349,7 +349,7 @@ class StudioSession:
             self.tactical.set_rotation(TeamSide.HOME, home_rot)
 
             # Build realistic point sequence ending at (h_target, a_target)
-            point_winners: List[TeamSide] = self._build_realistic_point_sequence(
+            point_winners: list[TeamSide] = self._build_realistic_point_sequence(
                 h_target,
                 a_target,
                 target_limit,
@@ -546,13 +546,13 @@ class StudioSession:
         self.generate_ai_proposal()
 
     def _seed_k1_sequences(
-        self, sets_info: List[Dict[str, int]], rng: random.Random
+        self, sets_info: list[dict[str, int]], rng: random.Random
     ) -> None:
         """Populate realistic K1/K2 chained sequences for each set."""
         rec_zones = [5, 5, 6, 6, 1]
         in_sys_targets = [(6.0, 8.4), (5.5, 8.1), (4.6, 7.8), (6.5, 7.5)]
         out_sys_targets = [(2.0, 3.8), (1.5, 4.2), (7.5, 4.0)]
-        atk_targets_by_zone: Dict[int, List[tuple[float, float]]] = {
+        atk_targets_by_zone: dict[int, list[tuple[float, float]]] = {
             4: [(1.2, 16.0), (7.6, 16.4), (7.2, 12.2), (2.8, 10.2)],
             3: [(4.5, 15.2), (2.5, 13.0), (6.5, 13.2)],
             2: [(7.8, 15.8), (1.4, 16.4), (1.8, 12.1), (6.8, 10.3)],
@@ -665,10 +665,10 @@ class StudioSession:
         set_number: int,
         team: TeamSide,
         origin_zone: CourtZone,
-        target_zone: Optional[CourtZone],
+        target_zone: CourtZone | None,
         outcome: AttackOutcome,
         role: str,
-        rng: Optional[random.Random] = None,
+        rng: random.Random | None = None,
     ) -> None:
         r_gen = rng or random
         t_z = target_zone.value if target_zone else 6
@@ -699,7 +699,7 @@ class StudioSession:
             }
         )
 
-    def generate_ai_proposal(self) -> Dict[str, Any]:
+    def generate_ai_proposal(self) -> dict[str, Any]:
         zone = random.choice([CourtZone.Z4, CourtZone.Z2, CourtZone.Z3, CourtZone.Z6, CourtZone.Z1])
         target = random.choice([CourtZone.Z1, CourtZone.Z5, CourtZone.Z6])
         outcome = random.choice(
@@ -736,7 +736,7 @@ class ConnectStreamRequest(BaseModel):
     match_format: str = "MUNICIPAL_3"
     initial_rotation: int = 1
     initial_server: str = "HOME"
-    set_results: Optional[List[Dict[str, int]]] = None
+    set_results: list[dict[str, int]] | None = None
     auto_analyze: bool = True
 
 
@@ -764,15 +764,15 @@ class CourtClickRequest(BaseModel):
 
 class HybridDecisionRequest(BaseModel):
     hotkey: str
-    corrected_zone: Optional[int] = None
-    corrected_outcome: Optional[str] = None
+    corrected_zone: int | None = None
+    corrected_outcome: str | None = None
 
 
 class K1ReceptionInput(BaseModel):
     receptor_zone: int
     origin_xy: tuple[float, float]
     target_xy: tuple[float, float]
-    quality: Optional[str] = None
+    quality: str | None = None
 
 
 class K1SetInput(BaseModel):
@@ -786,42 +786,42 @@ class K1AttackInput(BaseModel):
     origin_zone: int
     target_xy: tuple[float, float]
     blockers_faced: int = 2
-    trajectory_type: Optional[str] = None
+    trajectory_type: str | None = None
     outcome: str = "#"
 
 
 class K1RallyRequest(BaseModel):
-    set_number: Optional[int] = None
-    rotation: Optional[int] = None
+    set_number: int | None = None
+    rotation: int | None = None
     timestamp_sec: float = 0.0
     reception: K1ReceptionInput
-    setting: Optional[K1SetInput] = None
-    attack: Optional[K1AttackInput] = None
-    side_out_won: Optional[bool] = None
+    setting: K1SetInput | None = None
+    attack: K1AttackInput | None = None
+    side_out_won: bool | None = None
 
 
 class SetBoundaryRequest(BaseModel):
     pause_duration_sec: float = 0.0
     teams_separated_to_benches: bool = False
     court_sides_swapped: bool = False
-    observed_home_rotation: Optional[int] = None
+    observed_home_rotation: int | None = None
     formation_reset_detected: bool = False
     auto_advance: bool = True
 
 
 class RotationFaultRequest(BaseModel):
     faulting_team: str = "HOME"
-    actual_rotation: Optional[int] = None
+    actual_rotation: int | None = None
 
 
-def _serialize_state() -> Dict[str, Any]:
+def _serialize_state() -> dict[str, Any]:
     SESSION.sync_active_set_scoreboard()
     h_score, a_score = SESSION.tactical.get_score()
     home_form = SESSION.tactical.infer_formation(TeamSide.HOME)
     away_form = SESSION.tactical.infer_formation(TeamSide.AWAY)
 
     scope_str = SESSION.active_scope
-    set_filter: Optional[int] = int(scope_str) if scope_str.isdigit() else None
+    set_filter: int | None = int(scope_str) if scope_str.isdigit() else None
 
     home_zone_stats = {
         f"Z{z.value}": {
@@ -975,7 +975,7 @@ def _serialize_state() -> Dict[str, Any]:
 
 
 @app.get("/health")
-def health_check() -> Dict[str, str]:
+def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "data_voley_studio"}
 
 
@@ -985,14 +985,14 @@ def index_page() -> FileResponse:
 
 
 @app.get("/api/state")
-def get_state(scope: Optional[str] = None) -> Dict[str, Any]:
+def get_state(scope: str | None = None) -> dict[str, Any]:
     if scope is not None:
         SESSION.active_scope = scope.upper()
     return _serialize_state()
 
 
 @app.post("/api/connect-stream")
-def connect_stream_endpoint(req: ConnectStreamRequest) -> Dict[str, Any]:
+def connect_stream_endpoint(req: ConnectStreamRequest) -> dict[str, Any]:
     SESSION.connect_stream(
         stream_url=req.stream_url,
         start_minute=req.start_minute,
@@ -1008,13 +1008,13 @@ def connect_stream_endpoint(req: ConnectStreamRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/scope")
-def set_analytics_scope(req: ScopeFilterRequest) -> Dict[str, Any]:
+def set_analytics_scope(req: ScopeFilterRequest) -> dict[str, Any]:
     SESSION.active_scope = req.scope.upper()
     return _serialize_state()
 
 
 @app.post("/api/rally")
-def register_rally(req: RallyRequest) -> Dict[str, Any]:
+def register_rally(req: RallyRequest) -> dict[str, Any]:
     winner = TeamSide(req.winner.upper())
     c_set = SESSION.tactical.current_set
     if req.is_referee_or_cut:
@@ -1040,7 +1040,7 @@ def register_rally(req: RallyRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/rotation")
-def override_rotation(req: RotationOverrideRequest) -> Dict[str, Any]:
+def override_rotation(req: RotationOverrideRequest) -> dict[str, Any]:
     team = TeamSide(req.team.upper())
     rot = Rotation(int(req.rotation))
     SESSION.tactical.set_rotation(team, rot)
@@ -1048,7 +1048,7 @@ def override_rotation(req: RotationOverrideRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/court-action")
-def register_court_click_action(req: CourtClickRequest) -> Dict[str, Any]:
+def register_court_click_action(req: CourtClickRequest) -> dict[str, Any]:
     pt = CourtPoint2D(x=req.x, y=req.y)
     mapping = SESSION.mapper.resolve_zone(pt)
     pixel = SESSION.mapper.court_to_pixel(pt)
@@ -1103,7 +1103,7 @@ def register_court_click_action(req: CourtClickRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/hybrid-tag")
-def process_hybrid_tag(req: HybridDecisionRequest) -> Dict[str, Any]:
+def process_hybrid_tag(req: HybridDecisionRequest) -> dict[str, Any]:
     if SESSION.current_proposal is None:
         SESSION.generate_ai_proposal()
     assert SESSION.current_proposal is not None
@@ -1135,7 +1135,7 @@ def process_hybrid_tag(req: HybridDecisionRequest) -> Dict[str, Any]:
 
 
 @app.get("/api/stats/k1-advanced")
-def get_k1_advanced_stats(set_number: Optional[int] = None) -> Dict[str, Any]:
+def get_k1_advanced_stats(set_number: int | None = None) -> dict[str, Any]:
     return compute_k1_advanced_analytics(
         SESSION.k1_sequences,
         set_number=set_number,
@@ -1144,7 +1144,7 @@ def get_k1_advanced_stats(set_number: Optional[int] = None) -> Dict[str, Any]:
 
 
 @app.post("/api/rallies/k1")
-def register_k1_rally(req: K1RallyRequest) -> Dict[str, Any]:
+def register_k1_rally(req: K1RallyRequest) -> dict[str, Any]:
     target_set = req.set_number if req.set_number is not None else SESSION.tactical.current_set
     rot = (
         Rotation(int(req.rotation))
@@ -1160,7 +1160,7 @@ def register_k1_rally(req: K1RallyRequest) -> Dict[str, Any]:
         quality=rec_quality,
     )
 
-    set_ev: Optional[SetEvent] = None
+    set_ev: SetEvent | None = None
     if req.setting is not None:
         set_ev = SetEvent(
             setter_origin_xy=req.setting.setter_origin_xy,
@@ -1169,7 +1169,7 @@ def register_k1_rally(req: K1RallyRequest) -> Dict[str, Any]:
             quality=SetQuality(req.setting.quality),
         )
 
-    atk_ev: Optional[K1AttackEvent] = None
+    atk_ev: K1AttackEvent | None = None
     if req.attack is not None:
         atk_ev = K1AttackEvent(
             origin_zone=req.attack.origin_zone,
@@ -1198,14 +1198,10 @@ def register_k1_rally(req: K1RallyRequest) -> Dict[str, Any]:
         if SESSION.tactical.match_finished:
             SESSION.tactical._match_finished = False
         SESSION.tactical.register_rally_point(TeamSide.HOME)
-    elif seq.attack is not None and seq.attack.outcome in (
-        K1AttackOutcome.ERROR,
-        K1AttackOutcome.BLOCKED,
-    ):
-        if SESSION.tactical.match_finished:
-            SESSION.tactical._match_finished = False
-        SESSION.tactical.register_rally_point(TeamSide.AWAY)
-    elif seq.reception.quality in (ReceptionQuality.ERROR, ReceptionQuality.OVERPASS):
+    elif (
+        seq.attack is not None
+        and seq.attack.outcome in (K1AttackOutcome.ERROR, K1AttackOutcome.BLOCKED)
+    ) or seq.reception.quality in (ReceptionQuality.ERROR, ReceptionQuality.OVERPASS):
         if SESSION.tactical.match_finished:
             SESSION.tactical._match_finished = False
         SESSION.tactical.register_rally_point(TeamSide.AWAY)
@@ -1216,7 +1212,7 @@ def register_k1_rally(req: K1RallyRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/tactical/rotation-fault")
-def register_rotation_fault_endpoint(req: RotationFaultRequest) -> Dict[str, Any]:
+def register_rotation_fault_endpoint(req: RotationFaultRequest) -> dict[str, Any]:
     team = TeamSide(req.faulting_team.upper())
     actual_rot = Rotation(int(req.actual_rotation)) if req.actual_rotation is not None else None
     c_set = SESSION.tactical.current_set
@@ -1242,7 +1238,7 @@ def register_rotation_fault_endpoint(req: RotationFaultRequest) -> Dict[str, Any
 
 
 @app.post("/api/sets/detect-boundary")
-def detect_set_boundary_endpoint(req: SetBoundaryRequest) -> Dict[str, Any]:
+def detect_set_boundary_endpoint(req: SetBoundaryRequest) -> dict[str, Any]:
     obs_rot = (
         Rotation(int(req.observed_home_rotation))
         if req.observed_home_rotation is not None
@@ -1269,7 +1265,7 @@ def detect_set_boundary_endpoint(req: SetBoundaryRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/reset")
-def reset_studio() -> Dict[str, Any]:
+def reset_studio() -> dict[str, Any]:
     SESSION.match_format = "MUNICIPAL_3"
     SESSION.max_sets = 3
     SESSION.seed_initial_data()

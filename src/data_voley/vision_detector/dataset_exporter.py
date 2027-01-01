@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from data_voley.tactical_state.k1_models import RallyK1Sequence
 
@@ -18,7 +18,7 @@ COURT_WIDTH_METERS: float = 9.0
 COURT_LENGTH_METERS: float = 18.0
 
 
-def _normalize_xy(xy: Tuple[float, float]) -> List[float]:
+def _normalize_xy(xy: tuple[float, float]) -> list[float]:
     """Normalize 2D court meters into [0.0, 1.0] range relative to 9m x 18m court."""
     nx = round(max(0.0, min(1.0, xy[0] / COURT_WIDTH_METERS)), 5)
     ny = round(max(0.0, min(1.0, xy[1] / COURT_LENGTH_METERS)), 5)
@@ -35,8 +35,8 @@ class K1DatasetExporter:
         self.output_path = Path(output_path)
 
     def build_record(
-        self, sequence: RallyK1Sequence, timestamp_sec: Optional[float] = None
-    ) -> Dict[str, Any]:
+        self, sequence: RallyK1Sequence, timestamp_sec: float | None = None
+    ) -> dict[str, Any]:
         """Convert a RallyK1Sequence into a normalized training sample dictionary."""
         ts = timestamp_sec if timestamp_sec is not None else sequence.timestamp_sec
         return {
@@ -73,8 +73,8 @@ class K1DatasetExporter:
         }
 
     def export_sample(
-        self, sequence: RallyK1Sequence, timestamp_sec: Optional[float] = None
-    ) -> Dict[str, Any]:
+        self, sequence: RallyK1Sequence, timestamp_sec: float | None = None
+    ) -> dict[str, Any]:
         """Serialize `sequence` and append a single JSON line to `self.output_path`."""
         record = self.build_record(sequence, timestamp_sec=timestamp_sec)
         self.output_path.parent.mkdir(parents=True, exist_ok=True)

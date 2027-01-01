@@ -7,7 +7,7 @@ spatial role inference across Zones 1-6 using pure Python and modular arithmetic
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from typing import ClassVar
 
 from pydantic import BaseModel
 
@@ -53,7 +53,7 @@ class TacticalState:
     """
 
     # Standard 5-1 base lineup in R1 (Setter in Zone 1, diagonal pairs separated by 3 zones)
-    BASE_R1_ROLE_BY_ZONE: Dict[CourtZone, PlayerRole] = {
+    BASE_R1_ROLE_BY_ZONE: ClassVar[dict[CourtZone, PlayerRole]] = {
         CourtZone.Z1: PlayerRole.SETTER,
         CourtZone.Z2: PlayerRole.OUTSIDE_1,
         CourtZone.Z3: PlayerRole.MIDDLE_1,
@@ -77,20 +77,20 @@ class TacticalState:
         self._serving_team: TeamSide = initial_server
         self._match_finished: bool = False
 
-        self._rotations: Dict[TeamSide, Rotation] = {
+        self._rotations: dict[TeamSide, Rotation] = {
             TeamSide.HOME: home_initial_rotation,
             TeamSide.AWAY: away_initial_rotation,
         }
-        self._score: Dict[TeamSide, int] = {
+        self._score: dict[TeamSide, int] = {
             TeamSide.HOME: 0,
             TeamSide.AWAY: 0,
         }
-        self._sets_won: Dict[TeamSide, int] = {
+        self._sets_won: dict[TeamSide, int] = {
             TeamSide.HOME: 0,
             TeamSide.AWAY: 0,
         }
-        self._history: List[RallyTransitionEvent] = []
-        self._rotation_faults: List[RotationFaultEvent] = []
+        self._history: list[RallyTransitionEvent] = []
+        self._rotation_faults: list[RotationFaultEvent] = []
 
     @property
     def current_set(self) -> int:
@@ -103,7 +103,7 @@ class TacticalState:
         return self._serving_team
 
     @property
-    def sets_won(self) -> Dict[TeamSide, int]:
+    def sets_won(self) -> dict[TeamSide, int]:
         """Return a copy of sets won by each team."""
         return dict(self._sets_won)
 
@@ -113,12 +113,12 @@ class TacticalState:
         return self._match_finished
 
     @property
-    def history(self) -> List[RallyTransitionEvent]:
+    def history(self) -> list[RallyTransitionEvent]:
         """Return chronological list of rally transition events."""
         return list(self._history)
 
     @property
-    def rotation_faults(self) -> List[RotationFaultEvent]:
+    def rotation_faults(self) -> list[RotationFaultEvent]:
         """Return chronological list of rotation fault events."""
         return list(self._rotation_faults)
 
@@ -130,7 +130,7 @@ class TacticalState:
         """Explicitly set or override the rotation of `team` (e.g., at set start or manual correction)."""
         self._rotations[team] = rotation
 
-    def get_score(self) -> Tuple[int, int]:
+    def get_score(self) -> tuple[int, int]:
         """Return (home_score, away_score) for the active set."""
         return self._score[TeamSide.HOME], self._score[TeamSide.AWAY]
 
@@ -138,7 +138,7 @@ class TacticalState:
         """Return 15 points for the deciding 5th set, or 25 points for sets 1 to 4."""
         return 15 if self._current_set == self._max_sets else 25
 
-    def _is_set_clinched(self) -> Optional[TeamSide]:
+    def _is_set_clinched(self) -> TeamSide | None:
         """Check if either team has reached the target score with a >= 2 point advantage."""
         target = self._target_points_for_current_set()
         h_pts = self._score[TeamSide.HOME]
@@ -213,7 +213,7 @@ class TacticalState:
     def register_rotation_fault(
         self,
         faulting_team: TeamSide,
-        actual_rotation: Optional[Rotation] = None,
+        actual_rotation: Rotation | None = None,
     ) -> RotationFaultEvent:
         """
         Handle a rotation/position fault committed by `faulting_team`.
@@ -249,10 +249,10 @@ class TacticalState:
 
     def advance_to_next_set(
         self,
-        winner: Optional[TeamSide] = None,
-        home_new_rotation: Optional[Rotation] = None,
-        away_new_rotation: Optional[Rotation] = None,
-        initial_server: Optional[TeamSide] = None,
+        winner: TeamSide | None = None,
+        home_new_rotation: Rotation | None = None,
+        away_new_rotation: Rotation | None = None,
+        initial_server: TeamSide | None = None,
     ) -> int:
         """
         Advance to the next set when a SetBoundarySignal confirms a set change
@@ -290,7 +290,7 @@ class TacticalState:
         rot = self._rotations[team]
         k = rot.value  # 1..6
 
-        zone_roles: Dict[CourtZone, PlayerRole] = {}
+        zone_roles: dict[CourtZone, PlayerRole] = {}
         for base_zone, role in self.BASE_R1_ROLE_BY_ZONE.items():
             # Direct mapping where R_k places Setter (base_zone=1) at CourtZone k:
             # z(R_k) = ((z_0 + k - 2) mod 6) + 1
@@ -327,7 +327,7 @@ class TacticalState:
           - Z1: Opuesto Zaguero (OPPOSITE)
           - Z5: Líbero en Defensa (LIBERO)
         """
-        canonical_attack_roles: Dict[CourtZone, PlayerRole] = {
+        canonical_attack_roles: dict[CourtZone, PlayerRole] = {
             CourtZone.Z4: PlayerRole.OUTSIDE_1,
             CourtZone.Z3: PlayerRole.MIDDLE_1,
             CourtZone.Z2: PlayerRole.OPPOSITE,

@@ -8,8 +8,6 @@ FIVB Court Zones (1 to 6) for both HOME (near) and AWAY (far) half-courts.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 try:
@@ -96,7 +94,7 @@ class CourtMapper:
     def from_camera_corners(
         cls,
         camera_corners_px: np.ndarray,
-        court_corners_m: Optional[np.ndarray] = None,
+        court_corners_m: np.ndarray | None = None,
     ) -> CourtMapper:
         """
         Instantiate a calibrated CourtMapper from 4+ camera pixel points.

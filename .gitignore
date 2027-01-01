@@ -19,3 +19,4 @@ venv/
 .vscode/
 .worktrees/
 .superpowers/
+data/training_dataset/k1_annotations.jsonl

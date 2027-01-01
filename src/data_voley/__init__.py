@@ -4,9 +4,9 @@ data_voley — Advanced Volleyball Spatial & Tactical Analytics Engine.
 
 from __future__ import annotations
 
+import tomllib
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-import tomllib
 
 
 def _resolve_version() -> str:

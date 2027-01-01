@@ -45,6 +45,8 @@ __all__ = [
     "RotationFormationSnapshot",
     "ServeEvent",
     "ServeOutcome",
+    "SetActionEvent",
+    "SetOutcome",
     "SpatialZoneMapping",
     "TagValidationStatus",
     "TeamSide",
