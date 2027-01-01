@@ -4,9 +4,10 @@
 
 **Motor de Analítica Espacial (Homografía 3D→2D) y Máquina de Estados Táctica FIVB (Rotaciones R1–R6) para Streaming de Voleibol**
 
+[![Version](https://img.shields.io/badge/Version-0.1.0-f5b700?style=for-the-badge)](CHANGELOG.md)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Architecture](https://img.shields.io/badge/Architecture-Hexagonal_%2F_SOLID-00ff66?style=for-the-badge)](https://github.com/Kekkan74/data_voley)
-[![Tests](https://img.shields.io/badge/Pytest-23_Passed-00f5ff?style=for-the-badge&logo=pytest&logoColor=white)](https://github.com/Kekkan74/data_voley)
+[![Tests](https://img.shields.io/badge/Pytest-44_Passed-00f5ff?style=for-the-badge&logo=pytest&logoColor=white)](https://github.com/Kekkan74/data_voley)
 [![FIVB Rules](https://img.shields.io/badge/Rules-FIVB_5--1_FSM-ff0055?style=for-the-badge)](https://www.fivb.com/)
 
 </div>
@@ -138,8 +139,19 @@ data_voley/
 │   ├── video_ingestion/   # VideoIngestion: Lector multihilo de streams HLS (.m3u8)
 │   ├── action_detector/   # ActionDetector y HybridTaggingController (IA + Hotkeys)
 │   └── stats_engine/      # MatchStatsEngine: Cruce de remates y saques por rotación
-├── tests/                 # 23 tests unitarios y parametrizados con Pytest
+├── tests/                 # 44 tests unitarios y de integración con Pytest
 ├── main.py                # CLI interactivo y modo demostración (--demo)
-├── pyproject.toml
+├── run_app.py             # Lanzador unificado de DataVoley Visual Studio (FastAPI + UI)
+├── CHANGELOG.md           # Historial de versiones (Keep a Changelog)
+├── CONTRIBUTING.md        # Flujo de trabajo Gitflow y convención de commits
+├── pyproject.toml         # Fuente única de versión (SemVer 0.1.0) y metadatos
 └── requirements.txt
 ```
+
+---
+
+## 🔖 7. Versionado y Flujo de Contribución (Gitflow)
+
+- **Versión actual:** **`v0.1.0`** (definida como fuente única de verdad en [`pyproject.toml`](pyproject.toml) y leída dinámicamente por el paquete y la API FastAPI).
+- **Historial de cambios:** consulta [`CHANGELOG.md`](CHANGELOG.md).
+- **Cómo contribuir y ramas (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`):** sigue la guía práctica en [`CONTRIBUTING.md`](CONTRIBUTING.md).

@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
+from data_voley import __version__
 from data_voley.action_detector import ActionDetector, HybridTaggingController
 from data_voley.court_mapper import CourtMapper
 from data_voley.domain import (
@@ -55,7 +56,7 @@ from data_voley.vision_detector import K1DatasetExporter
 
 app = FastAPI(
     title="DataVoley Studio",
-    version="0.5.0",
+    version=__version__,
 )
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "ui" / "web"

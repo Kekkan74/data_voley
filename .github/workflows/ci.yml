@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "develop", "master"]
   pull_request:
-    branches: ["main", "master"]
+    branches: ["main", "develop", "master"]
 
 jobs:
   test-and-verify:
